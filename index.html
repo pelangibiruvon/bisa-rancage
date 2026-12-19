@@ -1,0 +1,1468 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#2C1A12" />
+  <link rel="manifest" href="./manifest.json" />
+  <title>BISA RANCAGE — Praktis dan Serba Bisa</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-white: #FFFFFF;
+      --bg-warm: #FAF7F3;
+      --sogan: #B87D52;
+      --sogan-dark: #935B34;
+      --espresso: #2C1A12;
+      --ink: #1A1310;
+      --muted: #756358;
+      --hairline: #EFE9E2;
+      --verified: #2E7D32;
+    }
+
+    body {
+      font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: #F4EFEA;
+      color: var(--ink);
+      font-size: 16px;
+      line-height: 1.45;
+    }
+
+    /* Authentic Batik Sogan Hero Header (Curved Gojek-style app top bar) */
+    .hero-batik {
+      background-color: #2C1A12;
+      background-image:
+        radial-gradient(circle at 85% 20%, rgba(184, 125, 82, 0.35), transparent 55%),
+        url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%23C88E62' stroke-width='1.1' opacity='0.24'%3E%3Cellipse cx='24' cy='12' rx='6.5' ry='10.5'/%3E%3Cellipse cx='24' cy='36' rx='6.5' ry='10.5'/%3E%3Cellipse cx='12' cy='24' rx='10.5' ry='6.5'/%3E%3Cellipse cx='36' cy='24' rx='10.5' ry='6.5'/%3E%3Ccircle cx='24' cy='24' r='2.5' fill='%23C88E62'/%3E%3C/g%3E%3C/svg%3E");
+      background-size: auto, 42px 42px;
+    }
+
+    /* App frame: seamless pure white sheet on mobile & centered sleek app canvas on desktop */
+    .app-canvas {
+      background-color: #FFFFFF;
+      min-height: 100vh;
+    }
+
+    @media (min-width: 768px) {
+      .app-canvas {
+        max-width: 780px;
+        margin: 0 auto;
+        box-shadow: 0 0 40px rgba(44, 26, 18, 0.08);
+      }
+    }
+
+    input[type="range"] {
+      accent-color: #B87D52;
+    }
+
+    .leaflet-container {
+      z-index: 10;
+      font-family: inherit;
+    }
+
+    .pulse-ring {
+      animation: pulseRing 1.8s cubic-bezier(0.215, 0.61, 0.355, 1) infinite;
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.7; }
+      70% { transform: scale(1.22); opacity: 0; }
+      100% { transform: scale(1.22); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="app-canvas flex flex-col relative">
+    <!-- Top Curved Batik Sogan App Header (Gojek-inspired) -->
+    <header class="hero-batik text-white pt-4 pb-11 px-4 sm:px-6 rounded-b-[28px] relative">
+      <!-- PWA Mini Pill (Dismissible) -->
+      <div id="pwa-banner" class="mb-3.5 flex items-center justify-between gap-2 bg-white/10 backdrop-blur-sm rounded-full px-3.5 py-1.5 text-xs text-[#F8EFE6]">
+        <div class="flex items-center gap-1.5 truncate">
+          <i data-lucide="smartphone" class="w-3.5 h-3.5 text-[#E5B084] shrink-0"></i>
+          <span class="truncate">Pasang pintasan <strong>BISA RANCAGE</strong> di layar HP</span>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-install-pwa" type="button" class="px-2.5 py-0.5 rounded-full bg-[#B87D52] hover:bg-[#935B34] text-white font-bold text-[11px]">
+            Pasang
+          </button>
+          <button id="btn-close-pwa" type="button" aria-label="Tutup banner PWA" class="p-0.5 text-white/70 hover:text-white">
+            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Brand & Top Actions -->
+      <div class="flex items-center justify-between gap-3">
+        <button id="brand-home-btn" type="button" class="text-left">
+          <div class="text-xl sm:text-2xl font-black tracking-tight leading-none text-white">BISA RANCAGE</div>
+          <div class="text-xs text-[#E5C8AE] mt-1 font-medium">Praktis dan Serba Bisa • Bandung &amp; Sumedang</div>
+        </button>
+
+        <div class="flex items-center gap-1.5">
+          <button id="nav-order" type="button" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-[#2C1A12]">
+            Pesan
+          </button>
+          <button id="nav-history" type="button" class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold text-white/90 hover:bg-white/15 flex items-center gap-1.5">
+            <span>Riwayat</span>
+            <span id="history-count-badge" class="hidden px-1.5 py-0.5 text-[11px] rounded-full bg-[#B87D52] text-white">0</span>
+          </button>
+          <button id="btn-otp-open" type="button" class="px-3 py-2 rounded-full text-xs sm:text-sm font-bold bg-white/15 hover:bg-white/25 text-white flex items-center gap-1.5">
+            <i data-lucide="user-check" class="w-4 h-4 text-[#E5B084]"></i>
+            <span id="user-auth-label">Masuk</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Slim Integrated 4-Step Progress Bar -->
+      <div id="stepper-bar" class="mt-5 grid grid-cols-4 gap-2"></div>
+    </header>
+
+    <!-- Main Seamless White Content Area -->
+    <main class="flex-1 bg-white">
+      <!-- ORDER FLOW VIEW -->
+      <section id="view-order">
+
+        <!-- STEP 1: Gojek-Style Floating Search + Icon Grid + Clean Seamless Sections -->
+        <div id="step-1-panel" class="pb-28">
+          <!-- Floating Search Bar overlapping the curved header -->
+          <div class="px-4 sm:px-6 -mt-6 relative z-20">
+            <div class="bg-white rounded-full shadow-md shadow-[#2C1A12]/10 flex items-center px-4 py-1 border border-[#EFE9E2]">
+              <i data-lucide="search" class="w-5 h-5 text-[#B87D52] shrink-0"></i>
+              <input
+                id="task-search"
+                type="text"
+                placeholder="Cari layanan: beli obat, bersih kos, les privat, listrik..."
+                class="w-full px-3 py-3 text-base bg-transparent text-[#1A1310] placeholder-[#8E7D73] focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <!-- Category Segmented Pill Switcher -->
+          <div class="px-4 sm:px-6 pt-5">
+            <div class="bg-[#FAF7F3] p-1 rounded-full grid grid-cols-2 gap-1">
+              <button id="cat-personal" type="button" class="py-2.5 px-4 rounded-full text-sm font-bold transition text-center">
+                Tugas Personal
+              </button>
+              <button id="cat-keahlian" type="button" class="py-2.5 px-4 rounded-full text-sm font-bold transition text-center flex items-center justify-center gap-1.5">
+                <span>Tugas Keahlian</span>
+                <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#B87D52] text-white font-extrabold">+10%</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Gojek-Style Service Icon Grid (No Boxy Borders!) -->
+          <div class="px-4 sm:px-6 pt-5 pb-6 border-b border-[#EFE9E2]">
+            <div class="flex items-center justify-between mb-3.5">
+              <h2 class="text-base font-extrabold text-[#1A1310]">Pilih Layanan</h2>
+              <span id="selected-task-pill" class="text-xs font-bold text-[#935B34] bg-[#FAF7F3] px-3 py-1 rounded-full"></span>
+            </div>
+            <div id="task-grid" class="grid grid-cols-3 sm:grid-cols-5 gap-y-4 gap-x-2.5"></div>
+          </div>
+
+          <!-- Duration Tier Selector (Clean Pills, No Outer Box) -->
+          <div class="px-4 sm:px-6 py-5 border-b border-[#EFE9E2]">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <h2 class="text-base font-extrabold text-[#1A1310]">Perkiraan Durasi</h2>
+              <span id="category-price-badge" class="text-xs font-bold text-[#935B34]">Tarif Tugas Personal</span>
+            </div>
+            <div id="duration-tiers" class="grid grid-cols-3 gap-2.5"></div>
+          </div>
+
+          <!-- Offer Price & Transport (Clean Warm Surface Band) -->
+          <div class="px-4 sm:px-6 py-5 border-b border-[#EFE9E2] bg-[#FAF7F3]/70">
+            <div class="flex items-baseline justify-between gap-2 mb-2">
+              <label for="bid-slider" class="text-base font-extrabold text-[#1A1310]">Tawar Tarif Jasa</label>
+              <span id="bid-display" class="text-2xl font-black text-[#B87D52]">Rp30.000</span>
+            </div>
+            <input id="bid-slider" type="range" min="10000" max="50000" step="1000" value="30000" class="w-full h-2 rounded-full cursor-pointer" />
+            <div class="flex justify-between text-xs text-[#756358] mt-1 mb-4">
+              <span id="tier-min-label">Rp10.000</span>
+              <span id="tier-max-label">Rp50.000</span>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[#EFE9E2]">
+              <span class="text-sm font-bold text-[#1A1310]">Ongkos Transport</span>
+              <div class="flex items-center gap-1.5" id="transport-buttons"></div>
+            </div>
+          </div>
+
+          <!-- Location & Notes (Clean Minimalist Inputs) -->
+          <div class="px-4 sm:px-6 py-5 space-y-4">
+            <h2 class="text-base font-extrabold text-[#1A1310]">Lokasi &amp; Catatan</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="area-select" class="block text-xs font-bold uppercase tracking-wider text-[#756358] mb-1.5">Wilayah</label>
+                <select id="area-select" class="w-full px-4 py-3 rounded-xl bg-[#FAF7F3] text-base font-medium text-[#1A1310] focus:outline-none focus:ring-2 focus:ring-[#B87D52]">
+                  <option value="dago">Dago / Dipatiukur (Kota Bandung)</option>
+                  <option value="bandung_pusat">Pusat Kota Bandung</option>
+                  <option value="jatinangor">Jatinangor / Sekitar Unpad (Sumedang)</option>
+                </select>
+              </div>
+              <div>
+                <label for="address-input" class="block text-xs font-bold uppercase tracking-wider text-[#756358] mb-1.5">Alamat / Patokan Kos</label>
+                <input
+                  id="address-input"
+                  type="text"
+                  value="Jl. Ir. H. Juanda (Dago), Kos Melati No. 14"
+                  placeholder="Contoh: Kos Melati, depan apotek..."
+                  class="w-full px-4 py-3 rounded-xl bg-[#FAF7F3] text-base text-[#1A1310] focus:outline-none focus:ring-2 focus:ring-[#B87D52]"
+                />
+              </div>
+            </div>
+            <div>
+              <label for="task-notes" class="block text-xs font-bold uppercase tracking-wider text-[#756358] mb-1.5">Catatan untuk Mitra (Opsional)</label>
+              <input
+                id="task-notes"
+                type="text"
+                placeholder="Misal: Belikan obat demam di apotek terdekat, antar ke kamar 2B"
+                class="w-full px-4 py-3 rounded-xl bg-[#FAF7F3] text-base text-[#1A1310] focus:outline-none focus:ring-2 focus:ring-[#B87D52]"
+              />
+            </div>
+          </div>
+
+          <!-- Floating Gojek-Style Bottom Checkout Bar -->
+          <div class="fixed bottom-0 left-0 right-0 z-30 flex justify-center pointer-events-none">
+            <div class="w-full max-w-[780px] bg-white/95 backdrop-blur border-t border-[#EFE9E2] px-4 sm:px-6 py-3.5 flex items-center justify-between gap-4 shadow-[0_-8px_24px_rgba(44,26,18,0.08)] pointer-events-auto">
+              <div>
+                <div class="text-xs font-semibold text-[#756358]">Total yang Anda bayar</div>
+                <div id="calc-total" class="text-xl sm:text-2xl font-black text-[#1A1310] leading-tight">Rp42.000</div>
+              </div>
+              <button id="btn-to-step-2" type="button" class="px-6 sm:px-8 py-3.5 rounded-full bg-[#B87D52] hover:bg-[#935B34] text-white font-extrabold text-sm sm:text-base shadow-sm flex items-center gap-2 transition active:scale-[0.98]">
+                <span>Pilih Mitra</span>
+                <i data-lucide="arrow-right" class="w-4 h-4"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 2: Seamless Partner List + Waiting / Counter-Offer Sheet -->
+        <div id="step-2-panel" class="hidden pb-12">
+          <!-- Partner Selection List -->
+          <div id="partner-selection-box">
+            <div class="px-4 sm:px-6 py-4 border-b border-[#EFE9E2] flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 class="text-lg font-black text-[#1A1310]">Pilih Sukang atau Suteh</h2>
+                <p id="step-2-summary" class="text-sm text-[#756358]"></p>
+              </div>
+              <button id="btn-back-step-1" type="button" class="px-3.5 py-2 rounded-full bg-[#FAF7F3] hover:bg-[#EFE9E2] text-xs font-bold text-[#2C1A12] flex items-center gap-1.5">
+                <i data-lucide="arrow-left" class="w-3.5 h-3.5"></i>
+                <span>Ubah Tugas</span>
+              </button>
+            </div>
+
+            <!-- Filter Pills -->
+            <div class="px-4 sm:px-6 py-3.5 flex gap-2 border-b border-[#EFE9E2] overflow-x-auto" id="partner-filter-bar">
+              <button data-filter="all" type="button" class="partner-filter-btn px-4 py-2 rounded-full text-sm font-bold shrink-0">Semua</button>
+              <button data-filter="Sukang" type="button" class="partner-filter-btn px-4 py-2 rounded-full text-sm font-bold shrink-0">Sukang (Pria)</button>
+              <button data-filter="Suteh" type="button" class="partner-filter-btn px-4 py-2 rounded-full text-sm font-bold shrink-0">Suteh (Wanita)</button>
+            </div>
+
+            <!-- Seamless Edge-to-Edge Partner Rows -->
+            <div id="partner-list" class="divide-y divide-[#EFE9E2]"></div>
+          </div>
+
+          <!-- Waiting / Counter-Offer / Auto-Forwarding Sheet -->
+          <div id="negotiation-box" class="hidden px-4 sm:px-6 py-6 space-y-6">
+            <div class="flex items-center justify-between">
+              <span id="nego-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FEF3C7] text-[#B45309]">
+                Menunggu Persetujuan Mitra
+              </span>
+              <button id="btn-cancel-nego" type="button" class="text-xs font-bold text-[#756358] hover:text-[#1A1310] underline">
+                Batal &amp; Pilih Manual
+              </button>
+            </div>
+
+            <!-- Partner Spotlight -->
+            <div class="flex items-center gap-4">
+              <div id="nego-avatar" class="w-14 h-14 rounded-full bg-[#2C1A12] text-white flex items-center justify-center font-extrabold text-lg shrink-0"></div>
+              <div>
+                <div id="nego-partner-name" class="font-extrabold text-lg text-[#1A1310]"></div>
+                <div id="nego-partner-meta" class="text-sm text-[#756358]"></div>
+              </div>
+            </div>
+
+            <!-- Phase A: Waiting Radar Countdown -->
+            <div id="nego-waiting-view" class="py-6 text-center space-y-4">
+              <div class="relative inline-flex items-center justify-center">
+                <span class="pulse-ring absolute w-20 h-20 rounded-full bg-[#B87D52]/30"></span>
+                <div id="nego-timer" class="relative w-16 h-16 rounded-full bg-[#2C1A12] text-white flex items-center justify-center font-mono font-black text-2xl">15</div>
+              </div>
+              <div>
+                <h3 class="font-extrabold text-lg text-[#1A1310]">Menunggu Persetujuan Mitra...</h3>
+                <p class="text-sm text-[#756358] mt-1">
+                  Penawaran Anda: <strong id="nego-your-bid" class="text-[#1A1310]"></strong> • Total <strong id="nego-your-total" class="text-[#B87D52]"></strong>
+                </p>
+              </div>
+              <div class="pt-5 border-t border-[#EFE9E2]">
+                <p class="text-xs text-[#756358] mb-2.5">Uji langsung respons mitra:</p>
+                <div class="flex flex-wrap justify-center gap-2">
+                  <button id="btn-sim-counter" type="button" class="px-3.5 py-2 rounded-full bg-[#FAF7F3] hover:bg-[#EFE9E2] text-[#935B34] text-xs font-bold">
+                    Ajukan Harga Balik
+                  </button>
+                  <button id="btn-sim-reject" type="button" class="px-3.5 py-2 rounded-full bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#C62828] text-xs font-bold">
+                    Mitra Menolak (Alihkan Otomatis)
+                  </button>
+                  <button id="btn-sim-accept" type="button" class="px-3.5 py-2 rounded-full bg-[#ECFDF5] hover:bg-[#D1FAE5] text-[#2E7D32] text-xs font-bold">
+                    Mitra Langsung Setuju
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Phase B: Rejected -> Auto Forwarding -->
+            <div id="nego-rejected-view" class="hidden rounded-2xl bg-[#FEF2F2] p-5 text-center space-y-2">
+              <div class="font-extrabold text-[#C62828] text-base">Mitra Menolak / Sedang Penuh</div>
+              <p id="nego-forward-msg" class="text-sm text-[#1A1310]">Otomatis mengalihkan pesanan ke mitra terdekat lainnya...</p>
+            </div>
+
+            <!-- Phase C: Counter-Offer / Accepted -> Final Buyer Decision -->
+            <div id="nego-decision-view" class="hidden space-y-5">
+              <div id="nego-decision-banner" class="rounded-2xl p-4 text-sm font-medium"></div>
+
+              <div class="flex items-center justify-between py-4 border-y border-[#EFE9E2]">
+                <div>
+                  <div class="text-xs text-[#756358]">Tarif Awal Anda</div>
+                  <div id="nego-compare-old" class="font-bold text-base text-[#756358] line-through"></div>
+                </div>
+                <div class="text-right">
+                  <div id="nego-new-label" class="text-xs font-bold text-[#B87D52]">Harga Balik Mitra</div>
+                  <div id="nego-compare-new" class="font-black text-2xl text-[#1A1310]"></div>
+                  <div id="nego-compare-total" class="text-xs font-semibold text-[#756358]"></div>
+                </div>
+              </div>
+
+              <div class="space-y-2.5">
+                <p class="text-sm font-bold text-center text-[#1A1310]">Apakah Anda menyetujui tarif ini?</p>
+                <button id="btn-buyer-approve" type="button" class="w-full py-4 rounded-full bg-[#2E7D32] hover:bg-[#256628] text-white font-extrabold text-base flex items-center justify-center gap-2">
+                  <i data-lucide="check" class="w-5 h-5"></i>
+                  <span>Setuju &amp; Lanjut Pesanan</span>
+                </button>
+                <button id="btn-buyer-reject" type="button" class="w-full py-3.5 rounded-full bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#C62828] font-bold text-sm flex items-center justify-center gap-2">
+                  <i data-lucide="refresh-cw" class="w-4 h-4"></i>
+                  <span>Tolak &amp; Lempar ke Mitra Lain</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 3: Full-Bleed Map + Live Chat Sheet (Gojek Live Order Feel) -->
+        <div id="step-3-panel" class="hidden pb-12">
+          <!-- Full-Bleed Map with Floating ETA Pill -->
+          <div class="relative">
+            <div id="gps-map" style="height: 290px; width: 100%;"></div>
+            <div class="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
+              <div class="bg-white/95 backdrop-blur px-3.5 py-2 rounded-full shadow-md flex items-center gap-2 text-xs font-bold text-[#1A1310] pointer-events-auto">
+                <span class="w-2.5 h-2.5 rounded-full bg-[#2E7D32] animate-pulse"></span>
+                <span id="tracking-status-text">Mitra menuju lokasi</span>
+              </div>
+              <div class="flex items-center gap-1.5 pointer-events-auto">
+                <button id="btn-toggle-gps" type="button" class="px-3 py-2 rounded-full bg-white/95 shadow-md text-xs font-bold text-[#2E7D32] flex items-center gap-1">
+                  <i data-lucide="navigation" class="w-3.5 h-3.5"></i>
+                  <span id="gps-share-label">GPS 2 Arah</span>
+                </button>
+                <button id="btn-advance-partner" type="button" class="px-3 py-2 rounded-full bg-[#2C1A12] text-white shadow-md text-xs font-bold">
+                  Simulasi Gerak
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Partner Info & ETA Strip -->
+          <div class="px-4 sm:px-6 py-4 border-b border-[#EFE9E2] flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 id="tracking-partner-title" class="text-lg font-extrabold text-[#1A1310]"></h2>
+              <div class="text-sm text-[#756358] flex items-center gap-2 mt-0.5">
+                <span id="eta-value" class="font-bold text-[#2E7D32]">8 menit</span>
+                <span>•</span>
+                <span id="dist-value">1,4 km</span>
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="text-xs text-[#756358]">Total Bayar</div>
+              <div id="track-total-value" class="text-lg font-black text-[#B87D52]">Rp42.000</div>
+            </div>
+          </div>
+
+          <!-- Seamless Live Chat -->
+          <div class="px-4 sm:px-6 py-4 space-y-3">
+            <div class="flex items-center justify-between">
+              <h3 class="font-extrabold text-sm text-[#1A1310] flex items-center gap-1.5">
+                <i data-lucide="message-circle" class="w-4 h-4 text-[#B87D52]"></i>
+                <span>Live Chat dengan Mitra</span>
+              </h3>
+              <button id="btn-back-step-2" type="button" class="text-xs font-bold text-[#756358] hover:text-[#1A1310] underline">
+                Ganti Mitra
+              </button>
+            </div>
+
+            <div id="chat-messages" class="h-48 overflow-y-auto bg-[#FAF7F3] rounded-2xl p-3.5 space-y-2.5"></div>
+
+            <div id="quick-replies" class="flex flex-wrap gap-1.5"></div>
+
+            <form id="chat-form" class="flex gap-2">
+              <input
+                id="chat-input"
+                type="text"
+                placeholder="Ketik pesan..."
+                class="flex-1 px-4 py-3 rounded-full bg-[#FAF7F3] text-base focus:outline-none focus:ring-2 focus:ring-[#B87D52]"
+              />
+              <button type="submit" class="px-5 py-3 rounded-full bg-[#2C1A12] hover:bg-[#1A1310] text-white font-bold text-sm shrink-0">
+                Kirim
+              </button>
+            </form>
+
+            <div class="pt-3">
+              <button id="btn-to-step-4" type="button" class="w-full py-4 rounded-full bg-[#B87D52] hover:bg-[#935B34] text-white font-extrabold text-base flex items-center justify-center gap-2">
+                <span>Lanjut ke Pembayaran</span>
+                <i data-lucide="arrow-right" class="w-5 h-5"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- STEP 4: Clean Cashless Payment & Completion -->
+        <div id="step-4-panel" class="hidden px-4 sm:px-6 py-6 pb-14">
+          <div id="payment-box" class="space-y-5">
+            <div class="flex items-center justify-between">
+              <h2 class="text-xl font-black text-[#1A1310]">Pembayaran Nontunai</h2>
+              <button id="btn-back-step-3" type="button" class="px-3.5 py-1.5 rounded-full bg-[#FAF7F3] text-xs font-bold text-[#2C1A12]">
+                Kembali ke Peta
+              </button>
+            </div>
+
+            <!-- Simple Receipt Lines -->
+            <div class="bg-[#FAF7F3] rounded-2xl p-4 space-y-2 text-sm">
+              <div class="flex justify-between">
+                <span class="text-[#756358]">Layanan</span>
+                <span id="pay-task-label" class="font-bold text-right text-[#1A1310]"></span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[#756358]">Mitra</span>
+                <span id="pay-partner-label" class="font-bold text-[#1A1310]"></span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[#756358]">Tarif Jasa</span>
+                <span id="pay-fee-label" class="font-semibold"></span>
+              </div>
+              <div class="flex justify-between">
+                <span class="text-[#756358]">Ongkos Transport</span>
+                <span id="pay-transport-label" class="font-semibold"></span>
+              </div>
+              <div class="flex justify-between pt-2.5 border-t border-[#EFE9E2] text-base">
+                <span class="font-extrabold text-[#1A1310]">Total Bayar</span>
+                <span id="pay-total-label" class="font-black text-xl text-[#B87D52]"></span>
+              </div>
+            </div>
+
+            <!-- Payment Method Segmented Switch -->
+            <div class="bg-[#FAF7F3] p-1 rounded-full grid grid-cols-2 gap-1">
+              <button id="method-qris" type="button" class="py-2.5 rounded-full text-sm font-bold flex items-center justify-center gap-2">
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+                <span>QRIS</span>
+              </button>
+              <button id="method-ewallet" type="button" class="py-2.5 rounded-full text-sm font-bold flex items-center justify-center gap-2">
+                <i data-lucide="wallet" class="w-4 h-4"></i>
+                <span>Dompet Digital</span>
+              </button>
+            </div>
+
+            <!-- QRIS Panel -->
+            <div id="qris-panel" class="text-center py-4">
+              <p class="text-sm text-[#756358] mb-3">Pindai kode QRIS dengan aplikasi pembayaran Anda</p>
+              <div class="inline-block p-3.5 rounded-2xl bg-[#FAF7F3]">
+                <svg width="150" height="150" viewBox="0 0 150 150" xmlns="http://www.w3.org/2000/svg" aria-label="Kode QRIS BISA RANCAGE">
+                  <rect width="150" height="150" fill="#FFFFFF" rx="8"/>
+                  <rect x="10" y="10" width="38" height="38" fill="none" stroke="#1A1310" stroke-width="6"/>
+                  <rect x="20" y="20" width="18" height="18" fill="#1A1310"/>
+                  <rect x="102" y="10" width="38" height="38" fill="none" stroke="#1A1310" stroke-width="6"/>
+                  <rect x="112" y="20" width="18" height="18" fill="#1A1310"/>
+                  <rect x="10" y="102" width="38" height="38" fill="none" stroke="#1A1310" stroke-width="6"/>
+                  <rect x="20" y="112" width="18" height="18" fill="#1A1310"/>
+                  <rect x="60" y="14" width="10" height="10" fill="#1A1310"/>
+                  <rect x="78" y="14" width="12" height="10" fill="#B87D52"/>
+                  <rect x="60" y="34" width="22" height="10" fill="#1A1310"/>
+                  <rect x="14" y="60" width="16" height="10" fill="#1A1310"/>
+                  <rect x="40" y="60" width="12" height="22" fill="#B87D52"/>
+                  <rect x="62" y="62" width="26" height="26" rx="6" fill="#2C1A12"/>
+                  <text x="75" y="79" text-anchor="middle" fill="#FFFFFF" font-size="11" font-weight="bold">BR</text>
+                  <rect x="98" y="60" width="14" height="12" fill="#1A1310"/>
+                  <rect x="120" y="60" width="18" height="18" fill="#1A1310"/>
+                  <rect x="62" y="100" width="14" height="14" fill="#1A1310"/>
+                  <rect x="84" y="100" width="20" height="10" fill="#B87D52"/>
+                  <rect x="114" y="96" width="24" height="14" fill="#1A1310"/>
+                  <rect x="62" y="122" width="28" height="14" fill="#1A1310"/>
+                  <rect x="102" y="120" width="16" height="18" fill="#1A1310"/>
+                  <rect x="126" y="124" width="12" height="12" fill="#B87D52"/>
+                </svg>
+              </div>
+            </div>
+
+            <!-- E-Wallet Panel -->
+            <div id="ewallet-panel" class="hidden grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <button data-wallet="GoPay" type="button" class="wallet-opt py-3.5 rounded-2xl font-bold text-sm">GoPay</button>
+              <button data-wallet="OVO" type="button" class="wallet-opt py-3.5 rounded-2xl font-bold text-sm">OVO</button>
+              <button data-wallet="DANA" type="button" class="wallet-opt py-3.5 rounded-2xl font-bold text-sm">DANA</button>
+              <button data-wallet="ShopeePay" type="button" class="wallet-opt py-3.5 rounded-2xl font-bold text-sm">ShopeePay</button>
+            </div>
+
+            <button id="btn-confirm-pay" type="button" class="w-full py-4 rounded-full bg-[#B87D52] hover:bg-[#935B34] text-white font-extrabold text-base">
+              Bayar Sekarang
+            </button>
+          </div>
+
+          <!-- Paid Success View -->
+          <div id="paid-box" class="hidden space-y-5 text-center py-4">
+            <div class="w-16 h-16 rounded-full bg-[#ECFDF5] text-[#2E7D32] flex items-center justify-center mx-auto">
+              <i data-lucide="check-circle-2" class="w-9 h-9"></i>
+            </div>
+            <div>
+              <h2 class="text-xl font-black text-[#1A1310]">Pembayaran Berhasil</h2>
+              <p id="paid-subtitle" class="text-sm text-[#756358] mt-1"></p>
+            </div>
+
+            <div id="paid-action-buttons" class="space-y-2.5 pt-2">
+              <button id="btn-finish-order" type="button" class="w-full py-4 rounded-full bg-[#2E7D32] hover:bg-[#256628] text-white font-extrabold text-base">
+                Selesaikan Pesanan
+              </button>
+              <button id="btn-open-refund" type="button" class="w-full py-3.5 rounded-full bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#C62828] font-bold text-sm">
+                Ajukan Pengaduan / Refund
+              </button>
+            </div>
+
+            <div id="order-final-banner" class="hidden rounded-2xl p-4 text-sm font-semibold"></div>
+
+            <button id="btn-new-order" type="button" class="w-full py-3.5 rounded-full bg-[#FAF7F3] hover:bg-[#EFE9E2] font-bold text-sm text-[#2C1A12]">
+              Buat Pesanan Baru
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY VIEW -->
+      <section id="view-history" class="hidden px-4 sm:px-6 py-6 pb-14 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-black text-[#1A1310]">Riwayat Pesanan</h2>
+            <p class="text-sm text-[#756358]">Transaksi Anda di BISA RANCAGE</p>
+          </div>
+          <button id="btn-back-to-order" type="button" class="px-4 py-2.5 rounded-full bg-[#B87D52] text-white text-sm font-bold">
+            + Pesan Baru
+          </button>
+        </div>
+        <div id="history-list" class="divide-y divide-[#EFE9E2]"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- OTP Modal -->
+  <div id="otp-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-[#1A1310]">Masuk Cepat via OTP</h3>
+        <button id="btn-close-otp" type="button" aria-label="Tutup modal OTP" class="p-1.5 rounded-full bg-[#FAF7F3]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-[#756358]">Masukkan nomor HP aktif Anda untuk keamanan pesanan.</p>
+      <div class="space-y-3">
+        <input id="otp-phone" type="tel" value="081234567890" class="w-full px-4 py-3.5 rounded-2xl bg-[#FAF7F3] text-base focus:outline-none focus:ring-2 focus:ring-[#B87D52]" />
+        <button id="btn-send-otp" type="button" class="w-full py-3.5 rounded-full bg-[#FAF7F3] hover:bg-[#EFE9E2] font-bold text-sm text-[#2C1A12]">
+          Kirim Kode OTP (Demo: 123456)
+        </button>
+        <div id="otp-code-section" class="hidden space-y-3">
+          <input id="otp-code" type="text" maxlength="6" placeholder="Masukkan 123456" class="w-full px-4 py-3.5 rounded-2xl bg-[#FAF7F3] text-center tracking-widest font-mono text-lg focus:outline-none focus:ring-2 focus:ring-[#B87D52]" />
+          <button id="btn-verify-otp" type="button" class="w-full py-3.5 rounded-full bg-[#B87D52] hover:bg-[#935B34] text-white font-extrabold text-base">
+            Verifikasi &amp; Masuk
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Complaint & Refund Modal -->
+  <div id="refund-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-end sm:items-center justify-center sm:p-4">
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl max-w-lg w-full p-6 shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-black text-[#C62828]">Pengaduan &amp; Refund</h3>
+        <button id="btn-close-refund" type="button" aria-label="Tutup modal pengaduan" class="p-1.5 rounded-full bg-[#FAF7F3]">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-sm text-[#756358]">Lampirkan bukti kendala Anda agar tim pengawas dapat memproses pengembalian dana.</p>
+      <form id="refund-form" class="space-y-3">
+        <select id="refund-reason" class="w-full px-4 py-3.5 rounded-2xl bg-[#FAF7F3] text-base">
+          <option value="Hasil kerja tidak sesuai kesepakatan">Hasil kerja tidak sesuai kesepakatan</option>
+          <option value="Mitra terlambat / tidak hadir">Mitra terlambat / tidak hadir</option>
+          <option value="Pelanggaran SOP / sikap tidak sopan">Pelanggaran SOP / sikap tidak sopan</option>
+          <option value="Selisih belanja / bukti struk tidak sesuai">Selisih belanja / bukti struk tidak sesuai</option>
+        </select>
+        <textarea id="refund-desc" rows="3" required placeholder="Jelaskan kronologi kendala..." class="w-full px-4 py-3 rounded-2xl bg-[#FAF7F3] text-base"></textarea>
+        <div>
+          <label for="refund-photo" class="block text-xs font-bold text-[#756358] mb-1">Unggah Foto Bukti</label>
+          <input id="refund-photo" type="file" accept="image/*" class="w-full text-sm file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:bg-[#FAF7F3] file:font-bold file:text-[#2C1A12]" />
+          <div id="refund-photo-name" class="text-xs text-[#2E7D32] mt-1 font-semibold"></div>
+        </div>
+        <button type="submit" class="w-full py-4 rounded-full bg-[#C62828] hover:bg-[#A61E1E] text-white font-extrabold text-base">
+          Kirim Pengaduan &amp; Ajukan Refund
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="hidden fixed top-5 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-full bg-[#1A1310] text-white text-sm font-bold shadow-xl max-w-md text-center"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const AREAS = {
+        dago: {
+          label: 'Dago / Dipatiukur (Kota Bandung)',
+          coords: [-6.8833, 107.6197],
+          defaultAddress: 'Jl. Ir. H. Juanda (Dago), Kos Melati No. 14',
+          defaultTransport: 12000
+        },
+        bandung_pusat: {
+          label: 'Pusat Kota Bandung',
+          coords: [-6.9039, 107.6186],
+          defaultAddress: 'Jl. Merdeka No. 28, Kota Bandung',
+          defaultTransport: 12000
+        },
+        jatinangor: {
+          label: 'Jatinangor / Sekitar Unpad (Sumedang)',
+          coords: [-6.9261, 107.7747],
+          defaultAddress: 'Jl. Ir. Soekarno KM 21, Pondok Mahasiswa Jatinangor',
+          defaultTransport: 15000
+        }
+      };
+
+      const TASKS = {
+        personal: [
+          { id: 'masak', name: 'Masak Harian', icon: 'utensils', tint: 'bg-[#FFF3E6] text-[#B8621B]', defaultTier: 'mudah', cat: 'personal' },
+          { id: 'bersih', name: 'Bersih Kos', icon: 'sparkles', tint: 'bg-[#E8F5E9] text-[#2E7D32]', defaultTier: 'sedang', cat: 'personal' },
+          { id: 'belanja_makan', name: 'Beli Makan', icon: 'shopping-bag', tint: 'bg-[#FDECEA] text-[#C62828]', defaultTier: 'mudah', cat: 'personal' },
+          { id: 'belanja_obat', name: 'Beli Obat', icon: 'pill', tint: 'bg-[#E3F2FD] text-[#1565C0]', defaultTier: 'mudah', cat: 'personal' },
+          { id: 'kurir', name: 'Antar Barang', icon: 'package', tint: 'bg-[#F3E5F5] text-[#7B1FA2]', defaultTier: 'mudah', cat: 'personal' },
+          { id: 'cuci_setrika', name: 'Cuci Setrika', icon: 'shirt', tint: 'bg-[#E0F7FA] text-[#00838F]', defaultTier: 'sedang', cat: 'personal' },
+          { id: 'lansia', name: 'Temani Lansia', icon: 'heart-handshake', tint: 'bg-[#FCE4EC] text-[#AD1457]', defaultTier: 'sedang', cat: 'personal' },
+          { id: 'antre', name: 'Titip Antre', icon: 'clock', tint: 'bg-[#FFF8E1] text-[#B45309]', defaultTier: 'mudah', cat: 'personal' },
+          { id: 'jaga_rumah', name: 'Jaga Rumah', icon: 'home', tint: 'bg-[#EFEBE9] text-[#4E342E]', defaultTier: 'sulit', cat: 'personal' },
+          { id: 'pindahan', name: 'Pindahan', icon: 'truck', tint: 'bg-[#E8EAF6] text-[#283593]', defaultTier: 'sedang', cat: 'personal' }
+        ],
+        keahlian: [
+          { id: 'les_privat', name: 'Les Privat', icon: 'book-open', tint: 'bg-[#E8EAF6] text-[#283593]', defaultTier: 'mudah', cat: 'keahlian' },
+          { id: 'pendampingan_tugas', name: 'Bantu Tugas', icon: 'graduation-cap', tint: 'bg-[#EDE7F6] text-[#512DA8]', defaultTier: 'sedang', cat: 'keahlian' },
+          { id: 'servis_elektronik', name: 'Elektronik', icon: 'cpu', tint: 'bg-[#E0F2F1] text-[#00695C]', defaultTier: 'sedang', cat: 'keahlian' },
+          { id: 'listrik', name: 'Listrik', icon: 'zap', tint: 'bg-[#FFF8E1] text-[#B45309]', defaultTier: 'mudah', cat: 'keahlian' },
+          { id: 'ledeng', name: 'Ledeng / Air', icon: 'droplets', tint: 'bg-[#E1F5FE] text-[#0277BD]', defaultTier: 'mudah', cat: 'keahlian' },
+          { id: 'rakit_furnitur', name: 'Rakit Perabot', icon: 'hammer', tint: 'bg-[#EFEBE9] text-[#5D4037]', defaultTier: 'sedang', cat: 'keahlian' },
+          { id: 'instalasi_it', name: 'Wi-Fi & IT', icon: 'wifi', tint: 'bg-[#E3F2FD] text-[#1565C0]', defaultTier: 'mudah', cat: 'keahlian' },
+          { id: 'grooming', name: 'Potong Rambut', icon: 'scissors', tint: 'bg-[#FCE4EC] text-[#C2185B]', defaultTier: 'mudah', cat: 'keahlian' },
+          { id: 'foto_video', name: 'Foto / Video', icon: 'camera', tint: 'bg-[#F3E5F5] text-[#6A1B9A]', defaultTier: 'sedang', cat: 'keahlian' },
+          { id: 'taman', name: 'Rawat Taman', icon: 'trees', tint: 'bg-[#E8F5E9] text-[#2E7D32]', defaultTier: 'sulit', cat: 'keahlian' }
+        ]
+      };
+
+      const BASE_TIERS = {
+        mudah: { id: 'mudah', label: 'Mudah', duration: '1–2 jam', min: 10000, max: 50000, mid: 30000 },
+        sedang: { id: 'sedang', label: 'Sedang', duration: '3–5 jam', min: 50000, max: 100000, mid: 75000 },
+        sulit: { id: 'sulit', label: 'Sulit', duration: '6–10 jam', min: 100000, max: 300000, mid: 200000 }
+      };
+
+      const PARTNERS = [
+        { id: 'p1', role: 'Sukang', name: 'Kang Asep Supriatna', area: 'dago', areaText: 'Dago, Bandung', distanceKm: 1.2, rating: 4.9, jobsDone: 142, badges: ['Antar Cepat', 'Listrik', 'Bersih Kos'], verifiedDocs: 'KTP • SKCK • SIM', initials: 'AS' },
+        { id: 'p2', role: 'Suteh', name: 'Teh Rina Marlina', area: 'dago', areaText: 'Dipatiukur, Bandung', distanceKm: 1.5, rating: 4.9, jobsDone: 168, badges: ['Masak Harian', 'Lansia', 'Cuci Setrika'], verifiedDocs: 'KTP • SKCK', initials: 'RM' },
+        { id: 'p3', role: 'Suteh', name: 'Teh Neng Sari', area: 'jatinangor', areaText: 'Jatinangor, Sumedang', distanceKm: 0.9, rating: 4.8, jobsDone: 115, badges: ['Les Privat', 'Bantu Tugas', 'Beli Obat'], verifiedDocs: 'KTP • SKCK', initials: 'NS' },
+        { id: 'p4', role: 'Sukang', name: 'Kang Dedi Kurniawan', area: 'jatinangor', areaText: 'Cikeruh, Jatinangor', distanceKm: 1.4, rating: 4.8, jobsDone: 98, badges: ['Rakit Perabot', 'Ledeng', 'Pindahan'], verifiedDocs: 'KTP • SKCK • SIM', initials: 'DK' },
+        { id: 'p5', role: 'Suteh', name: 'Teh Siti Rahmawati', area: 'bandung_pusat', areaText: 'Merdeka, Bandung', distanceKm: 1.1, rating: 5.0, jobsDone: 134, badges: ['Masak Sehat', 'Grooming', 'Lansia'], verifiedDocs: 'KTP • SKCK', initials: 'SR' },
+        { id: 'p6', role: 'Sukang', name: 'Kang Rizal Fadillah', area: 'bandung_pusat', areaText: 'Cihapit, Bandung', distanceKm: 1.8, rating: 4.9, jobsDone: 87, badges: ['Wi-Fi & IT', 'Elektronik', 'Foto Konten'], verifiedDocs: 'KTP • SKCK • SIM', initials: 'RF' }
+      ];
+
+      const QUICK_REPLIES = [
+        'Saya sudah di lokasi',
+        'Tolong foto struk ya',
+        'Masuk gerbang depan',
+        'Terima kasih!'
+      ];
+
+      const state = {
+        activeView: 'order',
+        step: 1,
+        user: { loggedIn: false, phone: '' },
+        searchQuery: '',
+        category: 'personal',
+        selectedTaskId: 'belanja_obat',
+        durationTier: 'mudah',
+        area: 'dago',
+        address: AREAS.dago.defaultAddress,
+        notes: '',
+        offeredFee: 30000,
+        transportFee: 12000,
+        partnerFilter: 'all',
+        selectedPartnerId: null,
+        negoPhase: 'idle',
+        negoSecondsLeft: 15,
+        negoCounterFee: 0,
+        triedPartnerIds: [],
+        gpsTwoWayActive: true,
+        partnerProgress: 0.25,
+        chatMessages: [],
+        paymentMethod: 'qris',
+        selectedWallet: 'GoPay',
+        isPaid: false,
+        orderStatus: 'active',
+        refundEvidenceName: '',
+        history: []
+      };
+
+      let mapInstance = null;
+      let partnerMarker = null;
+      let customerMarker = null;
+      let routeLine = null;
+      let negoCountdownInterval = null;
+      let negoAutoTimeout = null;
+      let toastTimeout = null;
+
+      function formatRupiah(num) {
+        return 'Rp' + Number(num || 0).toLocaleString('id-ID');
+      }
+
+      function getTierConfig(tierId, category) {
+        const base = BASE_TIERS[tierId] || BASE_TIERS.mudah;
+        const mult = category === 'keahlian' ? 1.1 : 1.0;
+        const roundK = (v) => Math.round((v * mult) / 1000) * 1000;
+        return {
+          id: base.id,
+          label: base.label,
+          duration: base.duration,
+          min: roundK(base.min),
+          max: roundK(base.max),
+          mid: roundK(base.mid)
+        };
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => el.classList.add('hidden'), 3200);
+      }
+
+      function saveHistory() {
+        try {
+          localStorage.setItem('bisa_rancage_history_v2', JSON.stringify(state.history));
+        } catch (e) {}
+      }
+
+      function loadHistory() {
+        try {
+          const raw = localStorage.getItem('bisa_rancage_history_v2');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (Array.isArray(parsed)) state.history = parsed;
+          }
+        } catch (e) {
+          state.history = [];
+        }
+      }
+
+      function getSelectedTask() {
+        const all = [...TASKS.personal, ...TASKS.keahlian];
+        return all.find(t => t.id === state.selectedTaskId) || TASKS.personal[0];
+      }
+
+      function getSelectedPartner() {
+        return PARTNERS.find(p => p.id === state.selectedPartnerId) || PARTNERS[0];
+      }
+
+      function clearNegoTimers() {
+        if (negoCountdownInterval) { clearInterval(negoCountdownInterval); negoCountdownInterval = null; }
+        if (negoAutoTimeout) { clearTimeout(negoAutoTimeout); negoAutoTimeout = null; }
+      }
+
+      function renderStepper() {
+        const steps = ['Tugas', 'Mitra', 'Pantau', 'Bayar'];
+        document.getElementById('stepper-bar').innerHTML = steps.map((label, idx) => {
+          const n = idx + 1;
+          const active = state.step === n;
+          const done = state.step > n;
+          return `
+            <div class="flex flex-col gap-1">
+              <div class="h-1.5 rounded-full ${active ? 'bg-[#E5B084]' : done ? 'bg-[#6EE7B7]' : 'bg-white/20'}"></div>
+              <span class="text-[11px] font-bold ${active ? 'text-white' : done ? 'text-[#A7F3D0]' : 'text-white/60'}">${n}. ${label}</span>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderStep1() {
+        const catP = document.getElementById('cat-personal');
+        const catK = document.getElementById('cat-keahlian');
+        catP.className = 'py-2.5 px-4 rounded-full text-sm font-bold transition text-center ' + (
+          state.category === 'personal' ? 'bg-[#2C1A12] text-white shadow-sm' : 'text-[#756358] hover:text-[#1A1310]'
+        );
+        catK.className = 'py-2.5 px-4 rounded-full text-sm font-bold transition text-center flex items-center justify-center gap-1.5 ' + (
+          state.category === 'keahlian' ? 'bg-[#2C1A12] text-white shadow-sm' : 'text-[#756358] hover:text-[#1A1310]'
+        );
+
+        const task = getSelectedTask();
+        document.getElementById('selected-task-pill').textContent = task.name;
+        document.getElementById('category-price-badge').textContent = state.category === 'keahlian'
+          ? 'Tugas Keahlian (+10%)'
+          : 'Tugas Personal';
+
+        // Gojek-style Icon Grid
+        const q = state.searchQuery.trim().toLowerCase();
+        const pool = q
+          ? [...TASKS.personal, ...TASKS.keahlian].filter(t => t.name.toLowerCase().includes(q))
+          : TASKS[state.category];
+
+        const gridEl = document.getElementById('task-grid');
+        if (pool.length === 0) {
+          gridEl.innerHTML = `<div class="col-span-full text-sm text-[#756358] py-4 text-center">Layanan "${state.searchQuery}" tidak ditemukan.</div>`;
+        } else {
+          gridEl.innerHTML = pool.map(t => {
+            const active = state.selectedTaskId === t.id;
+            return `
+              <button type="button" data-task-id="${t.id}" class="task-chip-btn flex flex-col items-center gap-1.5 group">
+                <div class="w-14 h-14 rounded-2xl flex items-center justify-center transition-all ${t.tint} ${
+                  active ? 'ring-2 ring-offset-2 ring-[#2C1A12] scale-105 shadow-sm' : 'group-hover:scale-105'
+                }">
+                  <i data-lucide="${t.icon}" class="w-6 h-6"></i>
+                </div>
+                <span class="text-xs text-center leading-tight ${active ? 'font-extrabold text-[#1A1310]' : 'font-semibold text-[#5C4C43]'}">${t.name}</span>
+              </button>
+            `;
+          }).join('');
+        }
+
+        // Duration Pills
+        document.getElementById('duration-tiers').innerHTML = Object.keys(BASE_TIERS).map(key => {
+          const tier = getTierConfig(key, state.category);
+          const active = state.durationTier === tier.id;
+          return `
+            <button type="button" data-tier-id="${tier.id}" class="tier-btn py-3 px-2.5 rounded-2xl text-center transition ${
+              active
+                ? 'bg-[#2C1A12] text-white shadow-sm'
+                : 'bg-[#FAF7F3] text-[#1A1310] hover:bg-[#EFE9E2]'
+            }">
+              <div class="font-extrabold text-sm">${tier.label}</div>
+              <div class="text-xs mt-0.5 ${active ? 'text-[#E5C8AE]' : 'text-[#756358]'}">${tier.duration}</div>
+              <div class="text-[11px] font-bold mt-1 ${active ? 'text-white' : 'text-[#935B34]'}">${formatRupiah(tier.min).replace('Rp', '')}–${formatRupiah(tier.max).replace('Rp', '')}</div>
+            </button>
+          `;
+        }).join('');
+
+        // Slider & Transport
+        const tier = getTierConfig(state.durationTier, state.category);
+        const slider = document.getElementById('bid-slider');
+        slider.min = String(tier.min);
+        slider.max = String(tier.max);
+        slider.step = '1000';
+        if (state.offeredFee < tier.min || state.offeredFee > tier.max) {
+          state.offeredFee = tier.mid;
+        }
+        slider.value = String(state.offeredFee);
+        document.getElementById('tier-min-label').textContent = formatRupiah(tier.min);
+        document.getElementById('tier-max-label').textContent = formatRupiah(tier.max);
+        document.getElementById('bid-display').textContent = formatRupiah(state.offeredFee);
+
+        const transportOptions = [10000, 12000, 15000, 20000];
+        document.getElementById('transport-buttons').innerHTML = transportOptions.map(val => `
+          <button type="button" data-transport="${val}" class="transport-btn px-3 py-1.5 rounded-full font-bold text-xs transition ${
+            state.transportFee === val
+              ? 'bg-[#2C1A12] text-white'
+              : 'bg-white text-[#2C1A12] hover:bg-[#EFE9E2]'
+          }">${formatRupiah(val)}</button>
+        `).join('');
+
+        const total = state.offeredFee + state.transportFee;
+        document.getElementById('calc-total').textContent = formatRupiah(total);
+
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      function getSortedFilteredPartners() {
+        return PARTNERS.filter(p => state.partnerFilter === 'all' || p.role === state.partnerFilter)
+          .sort((a, b) => (a.area === state.area ? -1 : 1) - (b.area === state.area ? -1 : 1));
+      }
+
+      function startPartnerNegotiation(partnerId) {
+        clearNegoTimers();
+        state.selectedPartnerId = partnerId;
+        if (!state.triedPartnerIds.includes(partnerId)) state.triedPartnerIds.push(partnerId);
+        state.negoPhase = 'waiting';
+        state.negoSecondsLeft = 15;
+        renderStep2();
+
+        negoCountdownInterval = setInterval(() => {
+          if (state.negoPhase !== 'waiting') { clearInterval(negoCountdownInterval); return; }
+          state.negoSecondsLeft = Math.max(0, state.negoSecondsLeft - 1);
+          const el = document.getElementById('nego-timer');
+          if (el) el.textContent = String(state.negoSecondsLeft);
+        }, 1000);
+
+        negoAutoTimeout = setTimeout(() => {
+          if (state.negoPhase !== 'waiting') return;
+          const tier = getTierConfig(state.durationTier, state.category);
+          if (state.offeredFee < tier.mid) triggerPartnerCounterOffer();
+          else triggerPartnerAcceptDirect();
+        }, 3500);
+      }
+
+      function triggerPartnerCounterOffer() {
+        clearNegoTimers();
+        const tier = getTierConfig(state.durationTier, state.category);
+        const bump = tier.id === 'sulit' ? 20000 : tier.id === 'sedang' ? 10000 : 5000;
+        state.negoCounterFee = Math.min(tier.max, state.offeredFee + bump);
+        if (state.negoCounterFee <= state.offeredFee) {
+          triggerPartnerAcceptDirect();
+          return;
+        }
+        state.negoPhase = 'counter_offer';
+        renderStep2();
+      }
+
+      function triggerPartnerAcceptDirect() {
+        clearNegoTimers();
+        state.negoCounterFee = state.offeredFee;
+        state.negoPhase = 'accepted_by_partner';
+        renderStep2();
+      }
+
+      function triggerPartnerRejectAndForward(reasonText) {
+        clearNegoTimers();
+        const candidates = getSortedFilteredPartners().filter(p => !state.triedPartnerIds.includes(p.id));
+        const fallbackPool = PARTNERS.filter(p => !state.triedPartnerIds.includes(p.id));
+        const nextPartner = candidates[0] || fallbackPool[0];
+
+        if (!nextPartner) {
+          state.triedPartnerIds = [];
+          state.negoPhase = 'idle';
+          renderStep2();
+          showToast('Semua mitra sudah dicoba. Pilih ulang mitra atau ubah tarif Anda.');
+          return;
+        }
+
+        state.negoPhase = 'rejected_forwarding';
+        renderStep2();
+        const msgEl = document.getElementById('nego-forward-msg');
+        if (msgEl) msgEl.textContent = `${reasonText} Mengalihkan ke ${nextPartner.name} (${nextPartner.role}) dengan alur yang sama...`;
+
+        negoAutoTimeout = setTimeout(() => {
+          if (state.step === 2 && state.negoPhase === 'rejected_forwarding') {
+            startPartnerNegotiation(nextPartner.id);
+          }
+        }, 1800);
+      }
+
+      function proceedToStep3WithAgreedFee() {
+        clearNegoTimers();
+        state.offeredFee = state.negoCounterFee || state.offeredFee;
+        state.negoPhase = 'idle';
+        state.partnerProgress = 0.25;
+        const partner = getSelectedPartner();
+        const nowStr = new Date().toTimeString().slice(0, 5);
+        state.chatMessages = [
+          {
+            sender: 'partner',
+            text: `Halo! Saya ${partner.name} (${partner.role}). Tarif ${formatRupiah(state.offeredFee + state.transportFee)} disepakati. Saya segera menuju ${state.address}.`,
+            time: nowStr
+          }
+        ];
+        state.step = 3;
+        renderAll();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function renderStep2() {
+        const task = getSelectedTask();
+        const tier = getTierConfig(state.durationTier, state.category);
+        const total = state.offeredFee + state.transportFee;
+        document.getElementById('step-2-summary').textContent =
+          `${task.name} • ${tier.label} (${tier.duration}) • Total ${formatRupiah(total)}`;
+
+        const isNego = state.negoPhase !== 'idle';
+        document.getElementById('partner-selection-box').classList.toggle('hidden', isNego);
+        document.getElementById('negotiation-box').classList.toggle('hidden', !isNego);
+
+        if (!isNego) {
+          document.querySelectorAll('.partner-filter-btn').forEach(btn => {
+            const isAct = btn.dataset.filter === state.partnerFilter;
+            btn.className = 'partner-filter-btn px-4 py-2 rounded-full text-sm font-bold shrink-0 transition ' + (
+              isAct ? 'bg-[#2C1A12] text-white' : 'bg-[#FAF7F3] text-[#756358] hover:text-[#1A1310]'
+            );
+          });
+
+          const filtered = getSortedFilteredPartners();
+          document.getElementById('partner-list').innerHTML = filtered.map(p => `
+            <div class="px-4 sm:px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5 hover:bg-[#FAF7F3]/60 transition">
+              <div class="flex items-start gap-3.5">
+                <div class="w-12 h-12 rounded-full ${p.role === 'Sukang' ? 'bg-[#2C1A12] text-white' : 'bg-[#B87D52] text-white'} flex items-center justify-center font-extrabold text-sm shrink-0">
+                  ${p.initials}
+                </div>
+                <div>
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="font-extrabold text-base text-[#1A1310]">${p.name}</span>
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#FAF7F3] text-[#935B34]">${p.role}</span>
+                    <span class="text-xs font-bold text-[#2E7D32]">✓ ${p.verifiedDocs}</span>
+                  </div>
+                  <div class="text-xs text-[#756358] mt-0.5">${p.areaText} • ${p.distanceKm} km • ★ ${p.rating} (${p.jobsDone} tugas) • Lulus SOP</div>
+                  <div class="flex flex-wrap gap-1.5 mt-2">
+                    ${p.badges.map(b => `<span class="px-2.5 py-0.5 rounded-full bg-[#FAF7F3] text-[#5C4C43] text-[11px] font-semibold">${b}</span>`).join('')}
+                  </div>
+                </div>
+              </div>
+              <button type="button" data-select-partner="${p.id}" class="select-partner-btn px-5 py-2.5 rounded-full bg-[#B87D52] hover:bg-[#935B34] text-white font-bold text-sm shrink-0">
+                Pilih
+              </button>
+            </div>
+          `).join('');
+        } else {
+          const partner = getSelectedPartner();
+          document.getElementById('nego-avatar').textContent = partner.initials;
+          document.getElementById('nego-partner-name').textContent = `${partner.name} (${partner.role})`;
+          document.getElementById('nego-partner-meta').textContent = `${partner.areaText} • ${partner.distanceKm} km • ★ ${partner.rating}`;
+          document.getElementById('nego-timer').textContent = String(state.negoSecondsLeft);
+          document.getElementById('nego-your-bid').textContent = formatRupiah(state.offeredFee);
+          document.getElementById('nego-your-total').textContent = formatRupiah(state.offeredFee + state.transportFee);
+
+          const badgeEl = document.getElementById('nego-badge');
+          document.getElementById('nego-waiting-view').classList.toggle('hidden', state.negoPhase !== 'waiting');
+          document.getElementById('nego-rejected-view').classList.toggle('hidden', state.negoPhase !== 'rejected_forwarding');
+          document.getElementById('nego-decision-view').classList.toggle('hidden', state.negoPhase !== 'counter_offer' && state.negoPhase !== 'accepted_by_partner');
+
+          if (state.negoPhase === 'waiting') {
+            badgeEl.textContent = 'Menunggu Persetujuan Mitra';
+            badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FEF3C7] text-[#B45309]';
+          } else if (state.negoPhase === 'rejected_forwarding') {
+            badgeEl.textContent = 'Dialihkan ke Mitra Lain';
+            badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FEF2F2] text-[#C62828]';
+          } else if (state.negoPhase === 'counter_offer') {
+            badgeEl.textContent = 'Harga Balik dari Mitra';
+            badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#FAF7F3] text-[#935B34]';
+            const decBanner = document.getElementById('nego-decision-banner');
+            decBanner.className = 'rounded-2xl p-4 bg-[#FAF7F3] text-sm text-[#1A1310]';
+            decBanner.innerHTML = `<strong>${partner.name}</strong> bersedia menerima tugas Anda dengan penyesuaian harga balik di bawah ini.`;
+            document.getElementById('nego-new-label').textContent = 'Harga Balik Mitra';
+            document.getElementById('nego-compare-old').textContent = formatRupiah(state.offeredFee);
+            document.getElementById('nego-compare-old').classList.add('line-through');
+            document.getElementById('nego-compare-new').textContent = formatRupiah(state.negoCounterFee);
+            document.getElementById('nego-compare-total').textContent = `Total bayar (termasuk transport): ${formatRupiah(state.negoCounterFee + state.transportFee)}`;
+          } else if (state.negoPhase === 'accepted_by_partner') {
+            badgeEl.textContent = 'Mitra Menyetujui Tarif Anda';
+            badgeEl.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#ECFDF5] text-[#2E7D32]';
+            const decBanner = document.getElementById('nego-decision-banner');
+            decBanner.className = 'rounded-2xl p-4 bg-[#ECFDF5] text-sm text-[#2E7D32]';
+            decBanner.innerHTML = `<strong>${partner.name}</strong> menyetujui tarif yang Anda ajukan tanpa tambahan biaya.`;
+            document.getElementById('nego-new-label').textContent = 'Tarif Disetujui Mitra';
+            document.getElementById('nego-compare-old').textContent = formatRupiah(state.offeredFee);
+            document.getElementById('nego-compare-old').classList.remove('line-through');
+            document.getElementById('nego-compare-new').textContent = formatRupiah(state.negoCounterFee);
+            document.getElementById('nego-compare-total').textContent = `Total bayar (termasuk transport): ${formatRupiah(state.negoCounterFee + state.transportFee)}`;
+          }
+        }
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      function initOrUpdateMap() {
+        const areaInfo = AREAS[state.area];
+        const custLatLng = areaInfo.coords;
+        const startLatLng = [custLatLng[0] + 0.011, custLatLng[1] - 0.012];
+        const curPartnerLatLng = [
+          startLatLng[0] + (custLatLng[0] - startLatLng[0]) * state.partnerProgress,
+          startLatLng[1] + (custLatLng[1] - startLatLng[1]) * state.partnerProgress
+        ];
+
+        const mapEl = document.getElementById('gps-map');
+        if (!mapInstance && typeof L !== 'undefined') {
+          mapInstance = L.map(mapEl, { zoomControl: false }).setView(custLatLng, 14);
+          L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri',
+            maxZoom: 18
+          }).addTo(mapInstance);
+        }
+
+        if (mapInstance) {
+          setTimeout(() => mapInstance.invalidateSize(), 120);
+          if (customerMarker) mapInstance.removeLayer(customerMarker);
+          if (partnerMarker) mapInstance.removeLayer(partnerMarker);
+          if (routeLine) mapInstance.removeLayer(routeLine);
+
+          const partner = getSelectedPartner();
+          customerMarker = L.circleMarker(custLatLng, { radius: 10, fillColor: '#2C1A12', color: '#FFFFFF', weight: 3, fillOpacity: 1 })
+            .addTo(mapInstance).bindPopup('<strong>Lokasi Anda</strong><br/>' + state.address);
+          partnerMarker = L.circleMarker(curPartnerLatLng, { radius: 10, fillColor: '#B87D52', color: '#FFFFFF', weight: 3, fillOpacity: 1 })
+            .addTo(mapInstance).bindPopup(`<strong>${partner.name} (${partner.role})</strong>`);
+          routeLine = L.polyline([curPartnerLatLng, custLatLng], { color: '#B87D52', weight: 4, dashArray: '8, 8' }).addTo(mapInstance);
+          mapInstance.fitBounds([curPartnerLatLng, custLatLng], { padding: [45, 45] });
+        }
+
+        const etaMin = Math.max(1, Math.round((1 - state.partnerProgress) * 12));
+        const distKm = Math.max(0.1, Number(((1 - state.partnerProgress) * 1.8).toFixed(1)));
+        document.getElementById('eta-value').textContent = state.partnerProgress >= 0.95 ? 'Sudah Tiba' : `Tiba dalam ${etaMin} menit`;
+        document.getElementById('dist-value').textContent = state.partnerProgress >= 0.95 ? '0 km' : `${distKm} km`;
+        document.getElementById('tracking-status-text').textContent =
+          state.partnerProgress >= 0.95 ? 'Mitra tiba di lokasi' : 'Mitra menuju lokasi';
+      }
+
+      function renderStep3() {
+        const partner = getSelectedPartner();
+        document.getElementById('tracking-partner-title').textContent = `${partner.name} (${partner.role})`;
+        document.getElementById('track-total-value').textContent = formatRupiah(state.offeredFee + state.transportFee);
+        document.getElementById('gps-share-label').textContent = state.gpsTwoWayActive ? 'GPS 2 Arah' : 'GPS Dijeda';
+        renderChat();
+        initOrUpdateMap();
+      }
+
+      function renderChat() {
+        const box = document.getElementById('chat-messages');
+        box.innerHTML = state.chatMessages.map(m => {
+          const isMe = m.sender === 'customer';
+          return `
+            <div class="flex ${isMe ? 'justify-end' : 'justify-start'}">
+              <div class="max-w-[82%] px-3.5 py-2.5 rounded-2xl text-sm ${
+                isMe ? 'bg-[#2C1A12] text-white rounded-br-sm' : 'bg-white text-[#1A1310] rounded-bl-sm shadow-sm'
+              }">
+                <div>${m.text}</div>
+                <div class="text-[10px] mt-1 opacity-70 text-right">${m.time}</div>
+              </div>
+            </div>
+          `;
+        }).join('');
+        box.scrollTop = box.scrollHeight;
+
+        document.getElementById('quick-replies').innerHTML = QUICK_REPLIES.map(txt => `
+          <button type="button" data-qr="${txt}" class="qr-btn px-3 py-1.5 rounded-full bg-[#FAF7F3] hover:bg-[#EFE9E2] text-xs font-semibold text-[#2C1A12]">
+            ${txt}
+          </button>
+        `).join('');
+      }
+
+      function sendChatMessage(text) {
+        const clean = text.trim();
+        if (!clean) return;
+        const timeStr = new Date().toTimeString().slice(0, 5);
+        state.chatMessages.push({ sender: 'customer', text: clean, time: timeStr });
+        renderChat();
+        const partner = getSelectedPartner();
+        setTimeout(() => {
+          state.chatMessages.push({
+            sender: 'partner',
+            text: `Siap, diterima! Saya (${partner.name}) segera proses sesuai arahan ya.`,
+            time: new Date().toTimeString().slice(0, 5)
+          });
+          if (state.step === 3) renderChat();
+        }, 700);
+      }
+
+      function renderStep4() {
+        const task = getSelectedTask();
+        const tier = getTierConfig(state.durationTier, state.category);
+        const partner = getSelectedPartner();
+        const total = state.offeredFee + state.transportFee;
+
+        document.getElementById('pay-task-label').textContent = `${task.name} (${tier.label}, ${tier.duration})`;
+        document.getElementById('pay-partner-label').textContent = `${partner.name} (${partner.role})`;
+        document.getElementById('pay-fee-label').textContent = formatRupiah(state.offeredFee);
+        document.getElementById('pay-transport-label').textContent = formatRupiah(state.transportFee);
+        document.getElementById('pay-total-label').textContent = formatRupiah(total);
+
+        document.getElementById('method-qris').className = 'py-2.5 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition ' + (
+          state.paymentMethod === 'qris' ? 'bg-[#2C1A12] text-white' : 'text-[#756358]'
+        );
+        document.getElementById('method-ewallet').className = 'py-2.5 rounded-full text-sm font-bold flex items-center justify-center gap-2 transition ' + (
+          state.paymentMethod === 'ewallet' ? 'bg-[#2C1A12] text-white' : 'text-[#756358]'
+        );
+
+        document.getElementById('qris-panel').classList.toggle('hidden', state.paymentMethod !== 'qris');
+        document.getElementById('ewallet-panel').classList.toggle('hidden', state.paymentMethod !== 'ewallet');
+
+        document.querySelectorAll('.wallet-opt').forEach(btn => {
+          const act = btn.dataset.wallet === state.selectedWallet;
+          btn.className = 'wallet-opt py-3.5 rounded-2xl font-bold text-sm transition ' + (
+            act ? 'bg-[#2C1A12] text-white' : 'bg-[#FAF7F3] text-[#1A1310] hover:bg-[#EFE9E2]'
+          );
+        });
+
+        document.getElementById('payment-box').classList.toggle('hidden', state.isPaid);
+        document.getElementById('paid-box').classList.toggle('hidden', !state.isPaid);
+
+        if (state.isPaid) {
+          const methodName = state.paymentMethod === 'qris' ? 'QRIS' : state.selectedWallet;
+          document.getElementById('paid-subtitle').textContent = `Total ${formatRupiah(total)} via ${methodName} • ${partner.name}`;
+          const actionsEl = document.getElementById('paid-action-buttons');
+          const bannerEl = document.getElementById('order-final-banner');
+          if (state.orderStatus === 'active') {
+            actionsEl.classList.remove('hidden');
+            bannerEl.classList.add('hidden');
+          } else if (state.orderStatus === 'completed') {
+            actionsEl.classList.add('hidden');
+            bannerEl.classList.remove('hidden');
+            bannerEl.className = 'rounded-2xl p-4 bg-[#ECFDF5] text-[#2E7D32] text-sm font-semibold';
+            bannerEl.textContent = `Pesanan selesai! Terima kasih telah menggunakan BISA RANCAGE bersama ${partner.name}.`;
+          } else {
+            actionsEl.classList.add('hidden');
+            bannerEl.classList.remove('hidden');
+            bannerEl.className = 'rounded-2xl p-4 bg-[#FEF2F2] text-[#C62828] text-sm font-semibold';
+            bannerEl.textContent = `Pengaduan & permintaan refund Anda telah diterima dengan bukti terlampir.`;
+          }
+        }
+      }
+
+      function renderHistory() {
+        const badge = document.getElementById('history-count-badge');
+        if (state.history.length > 0) {
+          badge.textContent = String(state.history.length);
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+
+        const listEl = document.getElementById('history-list');
+        if (state.history.length === 0) {
+          listEl.innerHTML = `<div class="py-10 text-center text-[#756358] text-sm">Belum ada riwayat pesanan.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = state.history.map(item => {
+          const statusBadge = item.status === 'completed'
+            ? '<span class="px-2.5 py-0.5 rounded-full bg-[#ECFDF5] text-[#2E7D32] text-xs font-bold">Selesai</span>'
+            : item.status === 'refund_requested'
+              ? '<span class="px-2.5 py-0.5 rounded-full bg-[#FEF2F2] text-[#C62828] text-xs font-bold">Proses Refund</span>'
+              : '<span class="px-2.5 py-0.5 rounded-full bg-[#FEF3C7] text-[#B45309] text-xs font-bold">Aktif</span>';
+          return `
+            <div class="py-4 flex items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="font-extrabold text-base text-[#1A1310]">${item.taskName}</span>
+                  ${statusBadge}
+                </div>
+                <div class="text-xs text-[#756358] mt-0.5">${item.tierLabel} • ${item.partnerName} • ${item.method} • ${item.date}</div>
+              </div>
+              <div class="font-black text-base text-[#B87D52] shrink-0">${formatRupiah(item.total)}</div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        const isOrder = state.activeView === 'order';
+        document.getElementById('view-order').classList.toggle('hidden', !isOrder);
+        document.getElementById('view-history').classList.toggle('hidden', isOrder);
+
+        document.getElementById('nav-order').className = isOrder
+          ? 'px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-[#2C1A12]'
+          : 'px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold text-white/90 hover:bg-white/15';
+        document.getElementById('nav-history').className = !isOrder
+          ? 'px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold bg-white text-[#2C1A12] flex items-center gap-1.5'
+          : 'px-3.5 py-2 rounded-full text-xs sm:text-sm font-bold text-white/90 hover:bg-white/15 flex items-center gap-1.5';
+
+        document.getElementById('user-auth-label').textContent = state.user.loggedIn
+          ? (state.user.phone.slice(-4) ? `•••${state.user.phone.slice(-4)}` : 'Akun')
+          : 'Masuk';
+
+        renderStepper();
+        document.getElementById('step-1-panel').classList.toggle('hidden', state.step !== 1);
+        document.getElementById('step-2-panel').classList.toggle('hidden', state.step !== 2);
+        document.getElementById('step-3-panel').classList.toggle('hidden', state.step !== 3);
+        document.getElementById('step-4-panel').classList.toggle('hidden', state.step !== 4);
+
+        if (state.step === 1) renderStep1();
+        if (state.step === 2) renderStep2();
+        if (state.step === 3) renderStep3();
+        if (state.step === 4) renderStep4();
+        renderHistory();
+
+        if (typeof lucide !== 'undefined') lucide.createIcons();
+      }
+
+      // --- Event Listeners ---
+      document.getElementById('btn-close-pwa').addEventListener('click', () => document.getElementById('pwa-banner').classList.add('hidden'));
+      document.getElementById('btn-install-pwa').addEventListener('click', () => showToast('Pasang pintasan lewat menu "Tambahkan ke Layar Utama" browser Anda.'));
+      document.getElementById('brand-home-btn').addEventListener('click', () => { state.activeView = 'order'; renderAll(); });
+      document.getElementById('nav-order').addEventListener('click', () => { state.activeView = 'order'; renderAll(); });
+      document.getElementById('nav-history').addEventListener('click', () => { state.activeView = 'history'; renderAll(); });
+      document.getElementById('btn-back-to-order').addEventListener('click', () => { state.activeView = 'order'; renderAll(); });
+
+      document.getElementById('task-search').addEventListener('input', (e) => { state.searchQuery = e.target.value; renderStep1(); });
+      document.getElementById('cat-personal').addEventListener('click', () => {
+        state.category = 'personal'; state.searchQuery = ''; document.getElementById('task-search').value = '';
+        state.selectedTaskId = TASKS.personal[0].id;
+        state.offeredFee = getTierConfig(state.durationTier, 'personal').mid;
+        renderStep1();
+      });
+      document.getElementById('cat-keahlian').addEventListener('click', () => {
+        state.category = 'keahlian'; state.searchQuery = ''; document.getElementById('task-search').value = '';
+        state.selectedTaskId = TASKS.keahlian[0].id;
+        state.offeredFee = getTierConfig(state.durationTier, 'keahlian').mid;
+        renderStep1();
+      });
+      document.getElementById('task-grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.task-chip-btn');
+        if (!btn) return;
+        state.selectedTaskId = btn.dataset.taskId;
+        const task = getSelectedTask();
+        if (task) {
+          state.category = task.cat;
+          state.durationTier = task.defaultTier;
+          state.offeredFee = getTierConfig(state.durationTier, state.category).mid;
+        }
+        renderStep1();
+      });
+      document.getElementById('duration-tiers').addEventListener('click', (e) => {
+        const btn = e.target.closest('.tier-btn');
+        if (!btn) return;
+        state.durationTier = btn.dataset.tierId;
+        state.offeredFee = getTierConfig(state.durationTier, state.category).mid;
+        renderStep1();
+      });
+      document.getElementById('area-select').addEventListener('change', (e) => {
+        state.area = e.target.value;
+        state.address = AREAS[state.area].defaultAddress;
+        state.transportFee = AREAS[state.area].defaultTransport;
+        document.getElementById('address-input').value = state.address;
+        renderStep1();
+      });
+      document.getElementById('address-input').addEventListener('input', (e) => { state.address = e.target.value; });
+      document.getElementById('task-notes').addEventListener('input', (e) => { state.notes = e.target.value; });
+      document.getElementById('bid-slider').addEventListener('input', (e) => { state.offeredFee = Number(e.target.value); renderStep1(); });
+      document.getElementById('transport-buttons').addEventListener('click', (e) => {
+        const btn = e.target.closest('.transport-btn');
+        if (!btn) return;
+        state.transportFee = Number(btn.dataset.transport);
+        renderStep1();
+      });
+      document.getElementById('btn-to-step-2').addEventListener('click', () => {
+        if (!state.address.trim()) { showToast('Mohon isi alamat atau patokan lokasi Anda.'); return; }
+        clearNegoTimers(); state.negoPhase = 'idle'; state.triedPartnerIds = [];
+        state.step = 2; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.getElementById('btn-back-step-1').addEventListener('click', () => { clearNegoTimers(); state.negoPhase = 'idle'; state.step = 1; renderAll(); });
+      document.getElementById('partner-filter-bar').addEventListener('click', (e) => {
+        const btn = e.target.closest('.partner-filter-btn');
+        if (!btn) return;
+        state.partnerFilter = btn.dataset.filter;
+        renderStep2();
+      });
+      document.getElementById('partner-list').addEventListener('click', (e) => {
+        const btn = e.target.closest('.select-partner-btn');
+        if (!btn) return;
+        state.triedPartnerIds = [];
+        startPartnerNegotiation(btn.dataset.selectPartner);
+      });
+      document.getElementById('btn-cancel-nego').addEventListener('click', () => { clearNegoTimers(); state.negoPhase = 'idle'; renderStep2(); });
+      document.getElementById('btn-sim-counter').addEventListener('click', () => triggerPartnerCounterOffer());
+      document.getElementById('btn-sim-reject').addEventListener('click', () => triggerPartnerRejectAndForward('Mitra menolak pesanan.'));
+      document.getElementById('btn-sim-accept').addEventListener('click', () => triggerPartnerAcceptDirect());
+      document.getElementById('btn-buyer-approve').addEventListener('click', () => proceedToStep3WithAgreedFee());
+      document.getElementById('btn-buyer-reject').addEventListener('click', () => triggerPartnerRejectAndForward('Anda menolak harga balik.'));
+
+      document.getElementById('btn-toggle-gps').addEventListener('click', () => {
+        state.gpsTwoWayActive = !state.gpsTwoWayActive;
+        renderStep3();
+        showToast(state.gpsTwoWayActive ? 'GPS 2 arah aktif.' : 'GPS 2 arah dijeda.');
+      });
+      document.getElementById('btn-advance-partner').addEventListener('click', () => {
+        state.partnerProgress = Math.min(1, Number((state.partnerProgress + 0.25).toFixed(2)));
+        initOrUpdateMap();
+        if (state.partnerProgress >= 0.95) showToast('Mitra telah tiba di lokasi Anda!');
+      });
+      document.getElementById('quick-replies').addEventListener('click', (e) => {
+        const btn = e.target.closest('.qr-btn');
+        if (btn) sendChatMessage(btn.dataset.qr);
+      });
+      document.getElementById('chat-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const input = document.getElementById('chat-input');
+        sendChatMessage(input.value);
+        input.value = '';
+      });
+      document.getElementById('btn-back-step-2').addEventListener('click', () => { clearNegoTimers(); state.negoPhase = 'idle'; state.step = 2; renderAll(); });
+      document.getElementById('btn-to-step-4').addEventListener('click', () => { state.step = 4; renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' }); });
+
+      document.getElementById('btn-back-step-3').addEventListener('click', () => { state.step = 3; renderAll(); });
+      document.getElementById('method-qris').addEventListener('click', () => { state.paymentMethod = 'qris'; renderStep4(); });
+      document.getElementById('method-ewallet').addEventListener('click', () => { state.paymentMethod = 'ewallet'; renderStep4(); });
+      document.getElementById('ewallet-panel').addEventListener('click', (e) => {
+        const btn = e.target.closest('.wallet-opt');
+        if (btn) { state.selectedWallet = btn.dataset.wallet; renderStep4(); }
+      });
+      document.getElementById('btn-confirm-pay').addEventListener('click', () => {
+        state.isPaid = true; state.orderStatus = 'active';
+        const task = getSelectedTask();
+        const tier = getTierConfig(state.durationTier, state.category);
+        const partner = getSelectedPartner();
+        state.history.unshift({
+          id: 'ORD-' + Date.now(),
+          taskName: task.name,
+          tierLabel: `${tier.label} (${tier.duration})`,
+          partnerName: `${partner.name} (${partner.role})`,
+          method: state.paymentMethod === 'qris' ? 'QRIS' : state.selectedWallet,
+          total: state.offeredFee + state.transportFee,
+          status: 'active',
+          date: new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' })
+        });
+        saveHistory(); renderAll(); showToast('Pembayaran berhasil!');
+      });
+      document.getElementById('btn-finish-order').addEventListener('click', () => {
+        state.orderStatus = 'completed';
+        if (state.history[0]) { state.history[0].status = 'completed'; saveHistory(); }
+        renderAll(); showToast('Pesanan selesai! Terima kasih.');
+      });
+      document.getElementById('btn-new-order').addEventListener('click', () => {
+        clearNegoTimers(); state.step = 1; state.isPaid = false; state.orderStatus = 'active';
+        state.negoPhase = 'idle'; state.selectedPartnerId = null;
+        renderAll(); window.scrollTo({ top: 0, behavior: 'smooth' });
+      });
+
+      document.getElementById('btn-otp-open').addEventListener('click', () => document.getElementById('otp-modal').classList.remove('hidden'));
+      document.getElementById('btn-close-otp').addEventListener('click', () => document.getElementById('otp-modal').classList.add('hidden'));
+      document.getElementById('btn-send-otp').addEventListener('click', () => {
+        document.getElementById('otp-code-section').classList.remove('hidden');
+        showToast('Kode OTP demo: 123456');
+      });
+      document.getElementById('btn-verify-otp').addEventListener('click', () => {
+        const phone = document.getElementById('otp-phone').value.trim();
+        const code = document.getElementById('otp-code').value.trim();
+        if (code.length < 4) { showToast('Masukkan kode OTP 6 digit (123456).'); return; }
+        state.user = { loggedIn: true, phone: phone || '081234567890' };
+        document.getElementById('otp-modal').classList.add('hidden');
+        renderAll(); showToast('Verifikasi OTP berhasil!');
+      });
+
+      document.getElementById('btn-open-refund').addEventListener('click', () => document.getElementById('refund-modal').classList.remove('hidden'));
+      document.getElementById('btn-close-refund').addEventListener('click', () => document.getElementById('refund-modal').classList.add('hidden'));
+      document.getElementById('refund-photo').addEventListener('change', (e) => {
+        const file = e.target.files && e.target.files[0];
+        state.refundEvidenceName = file ? file.name : '';
+        document.getElementById('refund-photo-name').textContent = file ? `Bukti terlampir: ${file.name}` : '';
+      });
+      document.getElementById('refund-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        state.orderStatus = 'refund_requested';
+        if (state.history[0]) { state.history[0].status = 'refund_requested'; saveHistory(); }
+        document.getElementById('refund-modal').classList.add('hidden');
+        renderAll(); showToast('Pengaduan & bukti refund terkirim.');
+      });
+
+      loadHistory();
+      renderAll();
+    })();
+  </script>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,10 @@
+{
+  "name": "BISA RANCAGE — Praktis dan Serba Bisa",
+  "short_name": "BISA RANCAGE",
+  "description": "Platform web jasa serbaguna untuk mahasiswa, pekerja sibuk, dan keluarga lansia di Bandung Raya & Sumedang.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFFFFF",
+  "theme_color": "#B87D52",
+  "lang": "id"
+}
