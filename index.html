@@ -31,15 +31,21 @@
       line-height: 1.45;
     }
 
-    /* Authentic Batik Sogan Hero Header (Curved Gojek-style app top bar) */
+    /* Authentic Sundanese Mega Mendung + Navy Blue Hero Header */
     .hero-batik {
       background-color: #161F40;
       background-image:
         radial-gradient(circle at 85% 20%, rgba(55, 124, 253, 0.42), transparent 55%),
         radial-gradient(circle at 15% 90%, rgba(144, 254, 255, 0.14), transparent 45%),
-        url("data:image/svg+xml,%3Csvg width='48' height='48' viewBox='0 0 48 48' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2373C2FB' stroke-width='1.1' opacity='0.24'%3E%3Cellipse cx='24' cy='12' rx='6.5' ry='10.5'/%3E%3Cellipse cx='24' cy='36' rx='6.5' ry='10.5'/%3E%3Cellipse cx='12' cy='24' rx='10.5' ry='6.5'/%3E%3Cellipse cx='36' cy='24' rx='10.5' ry='6.5'/%3E%3Ccircle cx='24' cy='24' r='2.5' fill='%2373C2FB'/%3E%3C/g%3E%3C/svg%3E"),
+        url("data:image/svg+xml,%3Csvg width='96' height='56' viewBox='0 0 96 56' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' stroke='%2373C2FB' stroke-width='1.15' opacity='0.22'%3E%3Cpath d='M0 28c8 0 10-10 18-10 6 0 9 5 14 5s8-8 16-8 10 8 16 8 8-5 14-5c8 0 10 10 18 10'/%3E%3Cpath d='M0 34c8 0 11-7 18-7 6 0 9 4 14 4s8-6 16-6 10 6 16 6 8-4 14-4c7 0 10 7 18 7' stroke='%2390FEFF' opacity='0.18'/%3E%3Cpath d='M12 14c4-5 12-5 16 0 3-3 9-3 12 0 4-6 14-6 18 0 3-3 9-3 12 0 4-5 12-5 16 0'/%3E%3Cpath d='M12 46c4-4 12-4 16 0 3-3 9-3 12 0 4-5 14-5 18 0 3-3 9-3 12 0 4-4 12-4 16 0'/%3E%3C/g%3E%3C/svg%3E"),
         linear-gradient(135deg, #161F40 0%, #1C2F74 100%);
-      background-size: auto, auto, 42px 42px, auto;
+      background-size: auto, auto, 96px 56px, auto;
+    }
+
+    .sunda-divider {
+      height: 5px;
+      background-image: url("data:image/svg+xml,%3Csvg width='40' height='5' viewBox='0 0 40 5' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M0 4.5C6 4.5 8 1 13 1s7 3.5 14 3.5S34 1 40 1' fill='none' stroke='%2373C2FB' stroke-width='1.5' opacity='0.55'/%3E%3C/svg%3E");
+      background-repeat: repeat-x;
     }
 
     /* App frame: seamless pure white sheet on mobile & centered sleek app canvas on desktop */
@@ -77,8 +83,14 @@
 </head>
 <body class="antialiased">
   <div class="app-canvas flex flex-col relative">
-    <!-- Top Curved Batik Sogan App Header (Gojek-inspired) -->
-    <header class="hero-batik text-white pt-4 pb-11 px-4 sm:px-6 rounded-b-[28px] relative">
+    <!-- Top Curved Sundanese Mega Mendung App Header -->
+    <header class="hero-batik text-white pt-4 pb-11 px-4 sm:px-6 rounded-b-[28px] relative overflow-hidden">
+      <!-- Subtle Kujang Sunda Decorative Watermark -->
+      <svg aria-hidden="true" class="pointer-events-none absolute -right-4 -bottom-4 w-40 h-40 text-[#90FEFF] opacity-[0.09]" viewBox="0 0 120 120" fill="none" stroke="currentColor" stroke-width="2.2">
+        <path d="M78 14c-10 8-20 22-22 36-1 8 4 14 10 16-7 4-15 11-18 22l-5 16 11-8c8-6 17-15 21-26 4-11 2-20-4-27 6-9 10-19 7-29z" fill="currentColor" fill-opacity="0.25"/>
+        <circle cx="62" cy="48" r="3" fill="currentColor"/>
+        <circle cx="66" cy="56" r="2.2" fill="currentColor"/>
+      </svg>
       <!-- PWA Mini Pill (Dismissible) -->
       <div id="pwa-banner" class="mb-3.5 flex items-center justify-between gap-2 bg-white/10 backdrop-blur-sm rounded-full px-3.5 py-1.5 text-xs text-[#E0F4FF]">
         <div class="flex items-center gap-1.5 truncate">
@@ -98,7 +110,12 @@
       <!-- Brand & Top Actions -->
       <div class="flex items-center justify-between gap-3">
         <button id="brand-home-btn" type="button" class="text-left">
-          <div class="text-xl sm:text-2xl font-black tracking-tight leading-none text-white">BISA RANCAGE</div>
+          <div class="flex items-center gap-2">
+            <svg aria-hidden="true" class="w-5 h-5 text-[#90FEFF] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M16 3c-2.5 2-5 5.5-5.5 9-.3 2 1 3.5 2.5 4-2 1-4 2.8-4.8 5.5l2.5-1.5c2-1.2 4.2-3.2 5.2-6 .8-2.4.4-4.5-1-6 1.5-1.8 2-3.6 1.1-5z" fill="currentColor" fill-opacity="0.3"/>
+            </svg>
+            <span class="text-xl sm:text-2xl font-black tracking-tight leading-none text-white">BISA RANCAGE</span>
+          </div>
           <div class="text-xs text-[#A8D8FD] mt-1 font-medium">Praktis dan Serba Bisa • Bandung &amp; Sumedang</div>
         </button>
 
@@ -119,6 +136,7 @@
 
       <!-- Slim Integrated 4-Step Progress Bar -->
       <div id="stepper-bar" class="mt-5 grid grid-cols-4 gap-2"></div>
+      <div aria-hidden="true" class="sunda-divider absolute inset-x-0 bottom-1 pointer-events-none"></div>
     </header>
 
     <!-- Main Seamless White Content Area -->
