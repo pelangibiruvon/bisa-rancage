@@ -5,6 +5,6 @@
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#FFFFFF",
-  "theme_color": "#B87D52",
+  "theme_color": "#377CFD",
   "lang": "id"
 }
